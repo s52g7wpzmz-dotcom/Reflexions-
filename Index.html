@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Réflexions">
+<title>Réflexions</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1612;
+    --paper: #f5f0e8;
+    --cream: #ede7d9;
+    --warm: #c4956a;
+    --accent: #8b4513;
+    --muted: #9a8f82;
+    --recording: #c0392b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    padding: calc(var(--safe-top) + 20px) 24px 16px;
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--cream);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  h1 span {
+    font-style: italic;
+    color: var(--warm);
+  }
+
+  .entry-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  /* Main record zone */
+  .record-zone {
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .record-btn {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: none;
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 8px 30px rgba(26,22,18,0.2);
+    position: relative;
+  }
+
+  .record-btn:active { transform: scale(0.93); }
+
+  .record-btn.recording {
+    background: var(--recording);
+    animation: pulse-ring 1.5s ease-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4), 0 8px 30px rgba(192,57,43,0.3); }
+    70% { box-shadow: 0 0 0 20px rgba(192,57,43,0), 0 8px 30px rgba(192,57,43,0.3); }
+    100% { box-shadow: 0 0 0 0 rgba(192,57,43,0), 0 8px 30px rgba(192,57,43,0.3); }
+  }
+
+  .mic-icon { transition: all 0.3s ease; }
+
+  .record-label {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Waveform */
+  .waveform {
+    width: 100%;
+    max-width: 280px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .waveform.active { opacity: 1; }
+
+  .wave-bar {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--warm);
+    animation: wave 0.8s ease-in-out infinite;
+    height: 6px;
+  }
+
+  @keyframes wave {
+    0%, 100% { height: 6px; }
+    50% { height: 28px; }
+  }
+
+  .wave-bar:nth-child(1) { animation-delay: 0s; }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+  .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(7) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(8) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(9) { animation-delay: 0s; }
+
+  /* Transcript preview */
+  .transcript-box {
+    width: 100%;
+    background: var(--cream);
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink);
+    min-height: 60px;
+    display: none;
+    border: 1px solid rgba(196,149,106,0.2);
+  }
+
+  .transcript-box.visible { display: block; }
+  .transcript-box.placeholder { color: var(--muted); font-style: italic; }
+
+  .process-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    display: none;
+  }
+
+  .process-btn.visible { display: block; }
+  .process-btn:active { transform: scale(0.98); background: var(--accent); }
+  .process-btn:disabled { opacity: 0.5; }
+
+  /* Loading */
+  .loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+
+  .loading.visible { display: flex; }
+
+  .loading-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warm);
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  .loading-text {
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px;
+    z-index: 1;
+  }
+
+  .divider-line { flex: 1; height: 1px; background: var(--cream); }
+  .divider-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+  /* Entries list */
+  .entries {
+    flex: 1;
+    padding: 20px 24px calc(var(--safe-bottom) + 20px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 1;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 0;
+    color: var(--muted);
+  }
+
+  .empty-state svg { opacity: 0.3; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; font-style: italic; }
+
+  .entry-card {
+    background: white;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(26,22,18,0.07);
+    animation: slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    border: 1px solid rgba(196,149,106,0.1);
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .entry-header {
+    padding: 14px 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--cream);
+  }
+
+  .entry-meta { display: flex; flex-direction: column; gap: 3px; }
+
+  .entry-date {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .entry-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .category-tag {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--cream);
+    color: var(--accent);
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 4px;
+    border-radius: 8px;
+    transition: color 0.2s;
+  }
+
+  .delete-btn:active { color: var(--recording); }
+
+  .entry-body { padding: 14px 16px 16px; }
+
+  .entry-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .entry-points {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .entry-points li {
+    font-size: 14px;
+    line-height: 1.5;
+    padding-left: 16px;
+    position: relative;
+    color: #2d2926;
+  }
+
+  .entry-points li::before {
+    content: '–';
+    position: absolute;
+    left: 0;
+    color: var(--warm);
+    font-weight: 700;
+  }
+
+  .entry-original {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--cream);
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .toggle-original {
+    font-size: 11px;
+    color: var(--warm);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin-top: 8px;
+    display: block;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 20px);
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    z-index: 100;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>Mes <span>réflexions</span></h1>
+    <span class="entry-count" id="entryCount">0 note</span>
+  </div>
+</header>
+
+<div class="record-zone">
+  <div class="waveform" id="waveform">
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+  </div>
+
+  <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+    <svg class="mic-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="23"/>
+      <line x1="8" y1="23" x2="16" y2="23"/>
+    </svg>
+  </button>
+
+  <span class="record-label" id="recordLabel">Appuyer pour parler</span>
+
+  <div class="transcript-box placeholder" id="transcriptBox">
+    Ta réflexion apparaîtra ici...
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <span class="loading-text">Claude structure ta réflexion…</span>
+  </div>
+
+  <button class="process-btn" id="processBtn" onclick="processTranscript()">
+    ✦ Structurer avec Claude
+  </button>
+</div>
+
+<div class="divider">
+  <div class="divider-line"></div>
+  <span class="divider-label">Journal</span>
+  <div class="divider-line"></div>
+</div>
+
+<div class="entries" id="entriesList">
+  <div class="empty-state" id="emptyState">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+    <p>Tes réflexions structurées apparaîtront ici</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let recognition = null;
+let isRecording = false;
+let currentTranscript = '';
+let entries = JSON.parse(localStorage.getItem('reflexions_entries') || '[]');
+
+// Init speech recognition
+function initSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return null;
+  const r = new SpeechRecognition();
+  r.lang = 'fr-FR';
+  r.continuous = true;
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+  return r;
+}
+
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  recognition = initSpeech();
+  if (!recognition) {
+    showToast('La reconnaissance vocale n\'est pas supportée sur ce navigateur');
+    return;
+  }
+
+  currentTranscript = '';
+  isRecording = true;
+
+  const btn = document.getElementById('recordBtn');
+  const label = document.getElementById('recordLabel');
+  const waveform = document.getElementById('waveform');
+  const transcriptBox = document.getElementById('transcriptBox');
+  const processBtn = document.getElementById('processBtn');
+
+  btn.classList.add('recording');
+  label.textContent = 'Appuyer pour arrêter';
+  waveform.classList.add('active');
+  transcriptBox.classList.add('visible');
+  transcriptBox.classList.remove('placeholder');
+  transcriptBox.textContent = '…';
+  processBtn.classList.remove('visible');
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    currentTranscript += final;
+    transcriptBox.textContent = (currentTranscript + interim).trim() || '…';
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error !== 'aborted') showToast('Erreur micro : ' + e.error);
+    stopRecording();
+  };
+
+  recognition.onend = () => {
+    if (isRecording) recognition.start(); // keep going
+  };
+
+  recognition.start();
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) { recognition.onend = null; recognition.stop(); }
+
+  const btn = document.getElementById('recordBtn');
+  const label = document.getElementById('recordLabel');
+  const waveform = document.getElementById('waveform');
+  const processBtn = document.getElementById('processBtn');
+
+  btn.classList.remove('recording');
+  label.textContent = 'Appuyer pour parler';
+  waveform.classList.remove('active');
+
+  if (currentTranscript.trim().length > 5) {
+    processBtn.classList.add('visible');
+  }
+}
+
+async function processTranscript() {
+  const text = currentTranscript.trim();
+  if (!text) return;
+
+  const processBtn = document.getElementById('processBtn');
+  const loading = document.getElementById('loading');
+
+  processBtn.classList.remove('visible');
+  loading.classList.add('visible');
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: `Tu reçois une réflexion orale brute, transcrite automatiquement. 
+Analyse-la et réponds UNIQUEMENT en JSON valide, sans balises markdown, sans texte avant ou après :
+{
+  "titre": "un titre court et percutant (5-7 mots max)",
+  "categories": ["catégorie1", "catégorie2"],
+  "points": ["point structuré 1", "point structuré 2", "point structuré 3"]
+}
+
+Les catégories sont parmi : Idée, Projet, Émotion, Problème, Décision, Apprentissage, Observation, Objectif
+Les points doivent être clairs, condensés, à la première personne si pertinent.
+
+Réflexion brute : "${text.replace(/"/g, "'")}"`
+        }]
+      })
+    });
+
+    const data = await response.json();
+    const rawText = data.content.map(i => i.text || '').join('');
+    const clean = rawText.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    const entry = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      original: text,
+      titre: parsed.titre || 'Réflexion',
+      categories: parsed.categories || [],
+      points: parsed.points || []
+    };
+
+    entries.unshift(entry);
+    localStorage.setItem('reflexions_entries', JSON.stringify(entries));
+
+    renderEntries();
+    resetRecordZone();
+    showToast('Réflexion structurée ✓');
+
+  } catch (err) {
+    console.error(err);
+    showToast('Erreur lors du traitement. Réessaie.');
+    processBtn.classList.add('visible');
+  } finally {
+    loading.classList.remove('visible');
+  }
+}
+
+function resetRecordZone() {
+  currentTranscript = '';
+  const transcriptBox = document.getElementById('transcriptBox');
+  transcriptBox.classList.remove('visible');
+  transcriptBox.classList.add('placeholder');
+  transcriptBox.textContent = 'Ta réflexion apparaîtra ici...';
+  document.getElementById('processBtn').classList.remove('visible');
+}
+
+function deleteEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  localStorage.setItem('reflexions_entries', JSON.stringify(entries));
+  renderEntries();
+  showToast('Note supprimée');
+}
+
+function toggleOriginal(id) {
+  const el = document.getElementById('orig-' + id);
+  const btn = document.getElementById('togbtn-' + id);
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    btn.textContent = 'Masquer l\'audio brut';
+  } else {
+    el.style.display = 'none';
+    btn.textContent = 'Voir l\'audio brut';
+  }
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderEntries() {
+  const list = document.getElementById('entriesList');
+  const empty = document.getElementById('emptyState');
+  const count = document.getElementById('entryCount');
+
+  count.textContent = entries.length + (entries.length > 1 ? ' notes' : ' note');
+
+  if (entries.length === 0) {
+    empty.style.display = 'block';
+    // Remove cards
+    list.querySelectorAll('.entry-card').forEach(c => c.remove());
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.querySelectorAll('.entry-card').forEach(c => c.remove());
+
+  entries.forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'entry-card';
+    card.innerHTML = `
+      <div class="entry-header">
+        <div class="entry-meta">
+          <span class="entry-date">${formatDate(entry.date)}</span>
+          <div class="entry-categories">
+            ${entry.categories.map(c => `<span class="category-tag">${c}</span>`).join('')}
+          </div>
+        </div>
+        <button class="delete-btn" onclick="deleteEntry(${entry.id})" aria-label="Supprimer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="entry-body">
+        <div class="entry-title">${entry.titre}</div>
+        <ul class="entry-points">
+          ${entry.points.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+        <button class="toggle-original" id="togbtn-${entry.id}" onclick="toggleOriginal(${entry.id})">Voir l'audio brut</button>
+        <div class="entry-original" id="orig-${entry.id}" style="display:none">${entry.original}</div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Init
+renderEntries();
+</script>
+</body>
+</html>
